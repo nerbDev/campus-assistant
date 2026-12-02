@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  # ---------------------------------------------------------
+  # Postgres with the pgvector extension for embedding storage
+  # ---------------------------------------------------------
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: campus_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campus_assistant
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: campus_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - campus_db_data:/var/lib/postgresql/data
+
+  # ---------------------------------------------------------
+  # Ollama serves the open-source LLM + embedding model
+  # (llama3.1 for chat, nomic-embed-text for embeddings)
+  # ---------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: campus_ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - campus_ollama_data:/root/.ollama
+    # After first `docker compose up`, run once:
+    #   docker exec -it campus_ollama ollama pull llama3.1
+    #   docker exec -it campus_ollama ollama pull nomic-embed-text
+
+  # ---------------------------------------------------------
+  # Your Laravel app (point this at your own PHP/Laravel image
+  # or run Laravel natively with `php artisan serve` against
+  # the db/ollama services above — either works)
+  # ---------------------------------------------------------
+  # app:
+  #   build: .
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - db
+  #     - ollama
+  #   env_file: .env
+
+volumes:
+  campus_db_data:
+  campus_ollama_data:
